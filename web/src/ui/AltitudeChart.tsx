@@ -102,6 +102,7 @@ export function AltitudeChart({ night, limits, tz, targetName }: Props) {
         <span><i class="key-line" style={{ background: SERIES.moon }} />Moon</span>
         <span><i class="key-line" style={{ background: SERIES.sun }} />Sun</span>
         <span><i class="key-rect usable" />Usable</span>
+        {limits.frame && <span><i class="key-rect in-frame" />Moon in frame</span>}
       </div>
       <div class="chart-wrap">
         <svg
@@ -125,6 +126,12 @@ export function AltitudeChart({ night, limits, tz, targetName }: Props) {
             {night.windows.map((w) => (
               <rect class="usable" x={x(w.start)} y={PAD.t} width={Math.max(1, x(w.end) - x(w.start))} height={H - PAD.t - PAD.b} />
             ))}
+            {limits.frame &&
+              samples.map((s) =>
+                s.moonInFrame && s.sunAlt < limits.sunMaxAlt ? (
+                  <rect class="in-frame" x={x(s.t) - colW / 2} y={H - PAD.b - 6} width={colW + 0.5} height="6" />
+                ) : null,
+              )}
             {[0, 30, 60, 90].map((a) => (
               <line class={a === 0 ? 'baseline' : 'grid'} x1={PAD.l} x2={W - PAD.r} y1={y(a)} y2={y(a)} />
             ))}
@@ -162,7 +169,7 @@ export function AltitudeChart({ night, limits, tz, targetName }: Props) {
             <div><i class="key-line" style={{ background: SERIES.moon }} /><b>{h.moonAlt.toFixed(0)}°</b> moon</div>
             <div><i class="key-line" style={{ background: SERIES.sun }} /><b>{h.sunAlt.toFixed(0)}°</b> sun</div>
             {tilt != null && <div><b>{tilt.toFixed(0)}°</b> band tilt</div>}
-            <div class={h.good ? 'tt-good' : 'tt-bad'}>{h.good ? '✓ usable' : '✕ not usable'}</div>
+            <div class={h.good ? 'tt-good' : 'tt-bad'}>{h.good ? '✓ usable' : h.moonInFrame && h.sunAlt < limits.sunMaxAlt ? '✕ moon in frame' : '✕ not usable'}</div>
           </div>
         )}
       </div>

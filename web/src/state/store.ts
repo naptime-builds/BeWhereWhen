@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Limits, Site, Target } from '../engine/types';
 import { CORE_TARGET } from '../engine/catalog';
+import { DEFAULT_CAMERA, type CameraSettings } from '../engine/camera';
 import { deviceTimeZone } from '../engine/time';
 
 export interface Preset {
@@ -49,6 +50,7 @@ export interface AppState {
   startDate: string | null;
   spanDays: number;
   redMode: boolean;
+  camera: CameraSettings;
 }
 
 const STORAGE_KEY = 'bewherewhen:v1';
@@ -73,6 +75,7 @@ function defaultState(): AppState {
     startDate: null,
     spanDays: 92,
     redMode: false,
+    camera: DEFAULT_CAMERA,
   };
 }
 
@@ -82,7 +85,7 @@ function load(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...base, sites: [{ ...base.sites[0], tz: base.sites[0].tz || deviceTimeZone() }] };
     const saved = JSON.parse(raw) as Partial<AppState>;
-    const merged = { ...base, ...saved };
+    const merged = { ...base, ...saved, camera: { ...DEFAULT_CAMERA, ...saved.camera } };
     if (!merged.sites.length) merged.sites = base.sites;
     if (!merged.sites.some((s) => s.id === merged.siteId)) merged.siteId = merged.sites[0].id;
     return merged;

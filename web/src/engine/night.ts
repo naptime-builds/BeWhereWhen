@@ -2,6 +2,7 @@ import * as A from 'astronomy-engine';
 import type { Limits, NightDetail, NightSummary, Sample, Site, Span, Target } from './types';
 import { addDays, zonedToUtc } from './time';
 import { GALACTIC_CENTER, galacticToEquatorial } from './galactic';
+import { moonInFrame } from './camera';
 
 const PLANETS: Record<string, A.Body> = {
   Mercury: A.Body.Mercury,
@@ -68,6 +69,7 @@ function evaluateNight(date: string, site: Site, target: Target, limits: Limits,
   const moonIllum = A.Illumination(A.Body.Moon, midnight).phase_fraction;
   const moonPhase = A.MoonPhase(midnight);
   const moonIgnorable = moonIllum <= limits.moonMaxIllum;
+  const frame = limits.frame ?? null;
 
   // A target barely moves against the stars over one night (planets included),
   // so its apparent RA/Dec is computed once, at midnight.
@@ -92,6 +94,7 @@ function evaluateNight(date: string, site: Site, target: Target, limits: Limits,
   const bandTilt: (number | null)[] = [];
   const windows: Span[] = [];
   let goodCount = 0;
+  let frameLostCount = 0;
   let darkCount = 0;
   let darkStart: number | null = null;
   let darkEnd: number | null = null;
@@ -108,11 +111,14 @@ function evaluateNight(date: string, site: Site, target: Target, limits: Limits,
 
     let moonAlt = NaN;
     let moonAz = NaN;
-    if (opts.detail || !moonIgnorable) [moonAlt, moonAz] = bodyAltAz(A.Body.Moon, time, obs);
+    if (opts.detail || !moonIgnorable || frame) [moonAlt, moonAz] = bodyAltAz(A.Body.Moon, time, obs);
     const [objAlt, objAz] = altAz(time, obs, eq.ra, eq.dec);
 
     const moonOk = moonIgnorable || moonAlt <= limits.moonMaxAlt;
-    const good = dark && moonOk && objAlt >= limits.objMinAlt;
+    const inFrame = frame !== null && moonInFrame(objAlt, objAz, moonAlt, moonAz, frame);
+    const highEnough = objAlt >= limits.objMinAlt;
+    const good = dark && moonOk && !inFrame && highEnough;
+    if (dark && moonOk && highEnough && inFrame) frameLostCount++;
 
     if (dark) {
       darkCount++;
@@ -127,7 +133,7 @@ function evaluateNight(date: string, site: Site, target: Target, limits: Limits,
       else windows.push({ start: t, end: t + step });
     }
     if (opts.detail) {
-      samples.push({ t: mid, sunAlt, moonAlt, moonAz, objAlt, objAz, good });
+      samples.push({ t: mid, sunAlt, moonAlt, moonAz, objAlt, objAz, moonInFrame: inFrame, good });
       if (bandA && bandB) {
         const pa = altAz(time, obs, bandA.ra, bandA.dec);
         const pb = altAz(time, obs, bandB.ra, bandB.dec);
@@ -144,6 +150,7 @@ function evaluateNight(date: string, site: Site, target: Target, limits: Limits,
     moonPhase,
     windows,
     bestAlt,
+    moonInFrameHours: (frameLostCount * opts.stepMinutes) / 60,
     samples,
     start,
     end,

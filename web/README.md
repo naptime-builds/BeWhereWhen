@@ -15,9 +15,12 @@ and the moon is out of the way.
   - a timeline of sunset, dusk, moonrise and moonset, and target rise, transit and set, with azimuths.
 - **Moon-aware conditions.** The moon only spoils a night when it is above a set altitude *and* more than a set fraction lit, so a thin crescent can be allowed. Presets are included for Milky Way landscapes, broadband deep sky and narrowband, and every limit is adjustable.
 - **Targets.** The Milky Way core, the planets, about 940 deep-sky objects (all Messier objects except M102, named NGC/IC objects, every nebula, and anything brighter than about mag 10), or custom RA/Dec.
-- **Sites.** Add a site from GPS or by hand and save several. Each has its own time zone, so you can plan a trip from home.
+- **Map site picker.** Choose where the camera will stand on a map with four layers: terrain (OpenTopoMap), satellite and hybrid (Esri), and night lights (NASA VIIRS Black Marble). Tap or drag the pin. The site's elevation and time zone are looked up for you (Open-Meteo). Tiles you have viewed are cached for offline use.
+- **Light-pollution estimate.** Each spot gets an approximate zenith sky brightness (mag/arcsec², as an SQM meter reads) and Bortle class. See below for how it is worked out.
+- **Camera field of view.** Set the focal length and pick a sensor format (full frame, APS-C, Micro Four Thirds, medium format, 1-inch and smaller, common astro cameras, or a custom size), in landscape or portrait. When on, a night only counts while the moon stays outside the frame plus a clearance margin you set (10° by default) to allow for flare and internal reflections. The night view draws the frame with the moon's path across it.
+- **Sites.** Add sites from the map, GPS or by hand and save several. Each has its own time zone, so you can plan a trip from home.
 - **Night-vision red mode.** The whole UI turns to shades of red.
-- **Offline.** The app installs to the home screen and every calculation runs on the device. No server or network is needed at a dark site.
+- **Offline.** The app installs to the home screen and every planning calculation runs on the device, so no network is needed at a dark site. The map, the place lookup and the light-pollution estimate need a connection while you scout.
 
 ## How a night is evaluated
 
@@ -29,8 +32,26 @@ sample counts as usable when all of these hold:
 - the target is at or above the *target* limit;
 - the moon is below the *moon* limit, **or** its illuminated fraction is at or below the *lit* limit.
 
+- if a camera is set: the moon is outside the camera frame, widened by the clearance on every side. The frame is centred on the target with the camera held level, and the moon's position is projected into it gnomonically (a rectilinear lens). Fisheye lenses are not modelled.
+
 Positions come from [Astronomy Engine](https://github.com/cosinekitty/astronomy), with
 refraction, precession, nutation and aberration applied.
+
+## Light-pollution estimate
+
+The estimate comes from NASA's VIIRS Black Marble night-lights composite
+(2016, public domain, fetched from NASA GIBS):
+
+1. Night-lights tiles within 150 km of the site are read at about 1 km per pixel.
+2. Each pixel's brightness is turned back into an emission proxy (the imagery is a display stretch, not calibrated radiance).
+3. Emission is summed with a distance falloff of d^-1.8 to give artificial sky brightness relative to the natural sky (22.0 mag/arcsec²).
+4. That converts to zenith sky brightness and a Bortle class.
+
+`scripts/calibrate-sky.mts` fits the model's constants against 25 reference
+sites, from Bortle 1 deserts to city centres. The fit's RMS error is about
+0.3 mag/arcsec², similar to the uncertainty in the reference values, so treat
+the result as good to about one Bortle class. Terrain blocking, recent changes
+in lighting, and the colour of the lights (LED vs sodium) are not modelled.
 
 ## Development
 
@@ -49,11 +70,18 @@ The catalog in `src/data/catalog.json` is generated from
 node scripts/build-catalog.mjs path/to/NGC.csv path/to/addendum.csv
 ```
 
+Refit the light-pollution model (downloads NASA GIBS tiles into `.sky-cache/`):
+
+```sh
+node --experimental-strip-types scripts/calibrate-sky.mts
+```
+
 ### Layout
 
 ```
-src/engine/   astronomy: time zones, night evaluation, catalog, galactic coordinates, Web Worker
-src/ui/       Preact components: calendar, charts, pickers
+src/engine/   astronomy: time zones, night evaluation, catalog, galactic coordinates, camera FOV,
+              light-pollution model, place lookup, Web Worker
+src/ui/       Preact components: calendar, charts, frame view, map picker, pickers
 src/state/    persisted app state and presets
 ```
 
@@ -73,3 +101,6 @@ GPL-3.0-or-later. See [`LICENSE`](../LICENSE) at the repository root.
 
 - Catalog data: OpenNGC by Mattia Verga, CC-BY-SA-4.0. The derived `src/data/catalog.json` is under the same license.
 - Ephemerides: Astronomy Engine by Don Cross, MIT.
+- Maps: [Leaflet](https://leafletjs.com) (BSD-2-Clause). Terrain tiles © OpenStreetMap contributors and OpenTopoMap (CC-BY-SA). Satellite imagery and labels © Esri, Maxar, Earthstar Geographics and the GIS User Community.
+- Night lights: NASA Earth Observatory / NASA GIBS, VIIRS Black Marble (public domain).
+- Elevation and time zone lookup: [Open-Meteo](https://open-meteo.com) (free for non-commercial use, CC-BY-4.0 data).

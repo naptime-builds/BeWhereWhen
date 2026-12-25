@@ -8,12 +8,20 @@ interface Props {
   actions?: ComponentChildren;
 }
 
+// Open sheets, innermost last, so Escape closes only the top one.
+const stack: symbol[] = [];
+
 /** Full-height panel that slides over the main view; Escape or the back button closes it. */
 export function Sheet({ title, onClose, children, actions }: Props) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const id = Symbol('sheet');
+    stack.push(id);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && stack[stack.length - 1] === id && onClose();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      stack.splice(stack.indexOf(id), 1);
+    };
   }, [onClose]);
   return (
     <div class="sheet" role="dialog" aria-modal="true" aria-label={title}>

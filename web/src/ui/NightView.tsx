@@ -6,6 +6,7 @@ import { AltitudeChart } from './AltitudeChart';
 import { SkyCompass } from './SkyCompass';
 import { MoonIcon } from './MoonIcon';
 import { Sheet } from './Sheet';
+import { FrameView } from './FrameView';
 import { formatAz, formatHours, moonPhaseName } from './format';
 
 interface Props {
@@ -79,10 +80,15 @@ export function NightView({ date, site, target, limits, onClose, onDate }: Props
           ))}
         </ul>
       ) : (
-        <p class="empty">No usable time tonight with these conditions.{night.darkHours === 0 ? ' The sky never gets dark enough.' : ''}</p>
+        <p class="empty">
+          No usable time tonight with these conditions.
+          {night.darkHours === 0 ? ' The sky never gets dark enough.' : night.moonInFrameHours > 0 ? ' The moon is in or near the camera frame.' : ''}
+        </p>
       )}
 
       <AltitudeChart night={night} limits={limits} tz={site.tz} targetName={target.name} />
+
+      {limits.frame && <FrameView night={night} frame={limits.frame} tz={site.tz} targetName={target.name} />}
 
       {target.kind === 'core' && night.windows.length > 0 && (
         <section class="card">

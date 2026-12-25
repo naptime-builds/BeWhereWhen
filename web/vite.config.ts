@@ -31,6 +31,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        // Keep map tiles you have looked at, so a site you scouted still shows offline.
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/(tile\.opentopomap\.org|server\.arcgisonline\.com|gibs\.earthdata\.nasa\.gov)\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-tiles',
+              expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

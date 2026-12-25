@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
+import { frameCheck } from './engine/camera';
+import { CameraEditor, cameraSummary } from './ui/CameraEditor';
 import type { Target } from './engine/types';
 import { todayIn } from './engine/time';
 import { SPANS, useAppState } from './state/store';
@@ -9,6 +11,7 @@ import { TargetPicker } from './ui/TargetPicker';
 import { SitePicker } from './ui/SitePicker';
 import { LimitsEditor } from './ui/LimitsEditor';
 import { useCalendar } from './ui/useCalendar';
+import { SkyBadge } from './ui/SkyBadge';
 
 type Panel = { kind: 'none' } | { kind: 'target' } | { kind: 'site' } | { kind: 'night'; date: string };
 
@@ -17,11 +20,13 @@ export function App() {
   const [panel, setPanel] = useState<Panel>({ kind: 'none' });
   const [tab, setTab] = useState<'calendar' | 'best'>('calendar');
   const [showLimits, setShowLimits] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
 
   const site = state.sites.find((s) => s.id === state.siteId) ?? state.sites[0];
   const today = todayIn(site.tz);
   const startDate = state.startDate ?? today;
-  const { nights, done, error } = useCalendar(site, state.target, state.limits, startDate, state.spanDays);
+  const limits = useMemo(() => ({ ...state.limits, frame: frameCheck(state.camera) }), [state.limits, state.camera]);
+  const { nights, done, error } = useCalendar(site, state.target, limits, startDate, state.spanDays);
   const nightList = useMemo(() => [...nights.values()], [nights]);
   const south = site.lat < 0;
 
@@ -56,7 +61,7 @@ export function App() {
           </button>
           <button class="setup-row" onClick={() => setPanel({ kind: 'site' })}>
             <span class="setup-label">Site</span>
-            <span class="setup-value">{site.name}</span>
+            <span class="setup-value">{site.name}<SkyBadge sky={site.sky} compact /></span>
             <span class="chev">›</span>
           </button>
           <button class="setup-row" onClick={() => setShowLimits((v) => !v)} aria-expanded={showLimits}>
@@ -67,6 +72,12 @@ export function App() {
             <span class="chev">{showLimits ? '⌃' : '⌄'}</span>
           </button>
           {showLimits && <LimitsEditor limits={state.limits} presetId={state.presetId} onChange={(limits, presetId) => update({ limits, presetId })} />}
+          <button class="setup-row" onClick={() => setShowCamera((v) => !v)} aria-expanded={showCamera}>
+            <span class="setup-label">Camera</span>
+            <span class={`setup-value${state.camera.enabled ? '' : ' muted'}`}>{cameraSummary(state.camera)}</span>
+            <span class="chev">{showCamera ? '⌃' : '⌄'}</span>
+          </button>
+          {showCamera && <CameraEditor camera={state.camera} onChange={(camera) => update({ camera })} />}
           <div class="range">
             <input
               type="date"
@@ -100,7 +111,7 @@ export function App() {
         ) : (
           <BestNights nights={nightList} tz={site.tz} south={south} onPick={(date) => setPanel({ kind: 'night', date })} />
         )}
-        <p class="hint footer">Tap a night for its altitude chart, compass and timeline. All calculations run on your phone and work offline.</p>
+        <p class="hint footer">Tap a night for its altitude chart, compass, camera frame and timeline. Planning runs on your phone and works offline; the map and light-pollution estimate need a connection.</p>
       </main>
 
       {panel.kind === 'target' && (
@@ -135,7 +146,7 @@ export function App() {
           date={panel.date}
           site={site}
           target={state.target}
-          limits={state.limits}
+          limits={limits}
           onClose={() => setPanel({ kind: 'none' })}
           onDate={(date) => setPanel({ kind: 'night', date })}
         />

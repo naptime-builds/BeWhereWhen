@@ -1,3 +1,5 @@
+import type { FrameCheck } from './camera';
+
 export interface Site {
   id: string;
   name: string;
@@ -7,6 +9,8 @@ export interface Site {
   elevation: number;
   /** IANA time zone, e.g. "America/Los_Angeles" */
   tz: string;
+  /** Estimated light pollution, saved with the site. */
+  sky?: { sqm: number; bortle: number } | null;
 }
 
 export type Target =
@@ -25,6 +29,8 @@ export interface Limits {
   moonMaxAlt: number;
   /** ...unless its illuminated fraction (0-1) is at or below this. */
   moonMaxIllum: number;
+  /** When set, the moon must also stay out of the camera frame (plus clearance) aimed at the target. */
+  frame?: FrameCheck | null;
 }
 
 /** A span of time, in UTC milliseconds. */
@@ -47,6 +53,8 @@ export interface NightSummary {
   windows: Span[];
   /** Highest object altitude during darkness, or null if never dark. */
   bestAlt: number | null;
+  /** Hours lost only because the moon was in or near the camera frame. */
+  moonInFrameHours: number;
 }
 
 export interface Sample {
@@ -57,6 +65,8 @@ export interface Sample {
   moonAz: number;
   objAlt: number;
   objAz: number;
+  /** Moon inside the camera frame plus clearance (false when no camera is set). */
+  moonInFrame: boolean;
   good: boolean;
 }
 
