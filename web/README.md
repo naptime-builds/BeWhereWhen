@@ -4,6 +4,11 @@ A phone-friendly planner for astrophotography. Pick a target and a site, and it
 shows, night by night, how many hours the target is up while the sky is dark
 and the moon is out of the way.
 
+**Live app: <https://naptime-builds.github.io/BeWhereWhen/>** ·
+[Source](https://github.com/naptime-builds/BeWhereWhen) ·
+[Issues](https://github.com/naptime-builds/BeWhereWhen/issues) ·
+[Project status](../README.md#project-status)
+
 ## Features
 
 - **Calendar heat map.** Every night in the range is coloured by its usable hours, with the moon phase shown on each day. Ranges run from 1 month to 1 year.
@@ -87,11 +92,18 @@ src/state/    persisted app state and presets
 
 ## Deploying
 
-`.github/workflows/deploy-web.yml` tests and builds on every change under
-`web/` and publishes to GitHub Pages on pushes to `master`. To turn it on once, go
-to **Settings → Pages → Build and deployment → Source** and choose **GitHub
-Actions**. The app is then served at `https://<user>.github.io/<repo>/`. Open that
-URL on your phone and use **Add to Home Screen**.
+`.github/workflows/deploy-web.yml` runs the tests and the build on every change
+under `web/`. On pushes to `main` it also publishes the build to GitHub Pages at
+<https://naptime-builds.github.io/BeWhereWhen/>. Pull requests are tested but
+not deployed. Deployments are listed under the repository's
+[Actions](https://github.com/naptime-builds/BeWhereWhen/actions) tab.
+
+Installed copies update themselves: the service worker fetches the new version
+in the background and switches to it the next time the app is opened.
+
+To deploy a fork, go to **Settings → Pages → Build and deployment → Source**
+and choose **GitHub Actions**. The app is then served at
+`https://<user>.github.io/<repo>/`.
 
 ## License
 
